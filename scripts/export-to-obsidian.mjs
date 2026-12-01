@@ -60,7 +60,8 @@ function calcNutrition(recipe, ingredients) {
   for (const step of recipe.recipe_steps) {
     for (const item of step.recipe_items) {
       if (item.kind !== 'ingredient' && !(item.kind === 'pool' && item.in_example)) continue;
-      const db = findIng(ingredients, item.name_raw);
+      const db = (item.ingredient_id && ingredients.find((i) => i.id === item.ingredient_id)) || findIng(ingredients, item.name_raw);
+      if (db && !db.kcal && /^((mineral)?wasser|salz|erythrit)$/.test(baseName(item.name_raw))) continue; // echte 0
       const grams = parseFloat(String(item.amount || '').match(/^([\d.,]+)/)?.[0]?.replace(',', '.') || '');
       if (!db || !db.kcal || !grams) { complete = false; continue; }
       any = true;

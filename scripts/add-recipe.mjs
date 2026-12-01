@@ -11,6 +11,8 @@
 //   "images": [{"path": "C:\\...\\foto.jpg"}, {"url": "https://..."}],
 //     // erstes Bild = Titelbild, weitere = Galerie (Diashow in der Detail-Ansicht).
 //     // Kompatibel: "imagePath"/"imageUrl" (ein einzelnes Bild) gehen weiterhin auch.
+//   "newIngredients": [{"name": "...", "category": "Gemüse", "kcal": 0, "protein": 0, "carbs": 0,
+//                       "fat": 0, "sugar": 0, "fiber": 0}],   // Werte je 100g, Pflicht fuer neue Zutaten
 //   "steps": [
 //     { "title": "", "instructions": "...", "durationMin": 10,   // geschaetzte Dauer des Schritts
 //       "ingredients": [{"name": "...", "amount": "...", "hint": ""}],
@@ -76,6 +78,36 @@ async function uploadImage(recipeId, suffix, buf, contentType) {
   return `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${filename}`;
 }
 
+// Regel: jede Zutat hat Naehrwerte. Neue kommen mit Werten (je 100g) ueber "newIngredients"
+// im selben Lauf in die Datenbank; fehlt danach noch etwas, wird nichts angelegt.
+const VALUE_KEYS = ['kcal', 'protein', 'carbs', 'fat', 'sugar', 'fiber'];
+const ZERO_OK = /^((mineral)?wasser|salz|erythrit)$/;
+const baseName = (n) => n.toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+
+async function ensureIngredients(data) {
+  const fresh = data.newIngredients || [];
+  const bad = fresh.filter((i) => !i.name || !i.category || VALUE_KEYS.some((k) => typeof i[k] !== 'number'));
+  if (bad.length) throw new Error(`newIngredients unvollstaendig (name, category, ${VALUE_KEYS.join(', ')}): ${bad.map((i) => i.name).join(', ')}`);
+
+  const db = await sb('ingredients?select=name,kcal');
+  const known = new Map(db.map((i) => [baseName(i.name), i]));
+  const toCreate = fresh.filter((i) => !known.has(baseName(i.name)));
+  toCreate.forEach((i) => known.set(baseName(i.name), i));
+
+  const used = data.steps.flatMap((s) => [...(s.ingredients || []), ...(s.pool || [])].map((i) => i.name));
+  const missing = [...new Set(used.filter((n) => {
+    const hit = known.get(baseName(n));
+    return !hit || (!hit.kcal && !ZERO_OK.test(baseName(n)));
+  }))];
+  if (missing.length) throw new Error(`Zutaten ohne Naehrwerte, bitte in "newIngredients" ergaenzen: ${missing.join(', ')}`);
+
+  if (toCreate.length) {
+    const rows = toCreate.map((i) => Object.fromEntries(['name', 'category', ...VALUE_KEYS].map((k) => [k, i[k]])));
+    await sb('ingredients', { method: 'POST', body: rows, prefer: 'return=minimal' });
+    console.log(`Neue Zutaten angelegt: ${toCreate.map((i) => i.name).join(', ')}`);
+  }
+}
+
 async function main() {
   const jsonPath = process.argv[2];
   if (!jsonPath || !existsSync(jsonPath)) {
@@ -86,6 +118,8 @@ async function main() {
   if (!data.name || !Array.isArray(data.steps) || !data.steps.length) {
     throw new Error('JSON braucht mindestens "name" und ein nicht-leeres "steps"-Array');
   }
+
+  await ensureIngredients(data);
 
   const recipeBody = {
     name: data.name,
