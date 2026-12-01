@@ -8,6 +8,7 @@
 
   // Der erste Treffer gewinnt, speziellere Namen stehen deshalb vorne.
   var TABLE = [
+    [/^(dill|schnittlauch|petersilie)/, { el: 3, tl: 1 }],
     [/gewürzgurke/, { st: 30 }],
     [/gurke/, { st: 400 }],
     [/frühlingszwiebel/, { st: 15 }],
