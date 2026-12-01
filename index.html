@@ -546,6 +546,7 @@ textarea.fi{resize:vertical;min-height:100px;line-height:1.6}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<script src="units.js?v=1"></script>
 <script>
 const SUPABASE_URL = 'https://qqsxtzbukkneptegkbkf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_pOBjg9lbOcJwV-4qz9ilAw_YZwADBCT';
@@ -857,7 +858,7 @@ function openDetail(id, fromLucky) {
     var db=(i.ingredientId&&findIngById(i.ingredientId))||findIng(n);
     if (db&&!db.kcal&&/^((mineral)?wasser|salz|erythrit)$/.test(baseName(n))) return; // hier ist 0 kcal ein echter Wert, kein fehlender
     if (!db||!db.kcal) { missingNutr=true; return; }
-    var grams=parseFloat(String(a).match(/^([\d.,]+)/)||0)*1;
+    var grams=gramsOf(a,n); // "2 EL", "4 Stück" usw. nur für die Rechnung in g/ml umrechnen (units.js)
     if (!grams) { missingNutr=true; return; }
     totalKcal += db.kcal*grams/100;
     totalProt += db.protein*grams/100;

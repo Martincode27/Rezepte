@@ -8,6 +8,9 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const { gramsOf } = createRequire(import.meta.url)('../units.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VAULT_DIR = 'D:\\Vault\\Projects\\Rezepte\\Rezepte';
@@ -62,7 +65,7 @@ function calcNutrition(recipe, ingredients) {
       if (item.kind !== 'ingredient' && !(item.kind === 'pool' && item.in_example)) continue;
       const db = (item.ingredient_id && ingredients.find((i) => i.id === item.ingredient_id)) || findIng(ingredients, item.name_raw);
       if (db && !db.kcal && /^((mineral)?wasser|salz|erythrit)$/.test(baseName(item.name_raw))) continue; // echte 0
-      const grams = parseFloat(String(item.amount || '').match(/^([\d.,]+)/)?.[0]?.replace(',', '.') || '');
+      const grams = gramsOf(item.amount, item.name_raw);
       if (!db || !db.kcal || !grams) { complete = false; continue; }
       any = true;
       kcal += (db.kcal * grams) / 100;

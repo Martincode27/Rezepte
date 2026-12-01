@@ -27,6 +27,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { createRequire } from 'node:module';
+
+const { gramsOf } = createRequire(import.meta.url)('../units.js');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -100,6 +103,11 @@ async function ensureIngredients(data) {
     return !hit || (!hit.kcal && !ZERO_OK.test(baseName(n)));
   }))];
   if (missing.length) throw new Error(`Zutaten ohne Naehrwerte, bitte in "newIngredients" ergaenzen: ${missing.join(', ')}`);
+
+  // Mengen wie "2 EL" oder "3 Stück" muessen sich in Gramm umrechnen lassen (sonst units.js ergaenzen)
+  const counted = data.steps.flatMap((s) => [...(s.ingredients || []), ...(s.pool || []).filter((p) => p.example)]);
+  const unclear = counted.filter((i) => i.amount && gramsOf(i.amount, i.name) === null).map((i) => `${i.name} = ${i.amount}`);
+  if (unclear.length) throw new Error(`Mengen nicht umrechenbar, units.js ergaenzen: ${unclear.join(', ')}`);
 
   if (toCreate.length) {
     const rows = toCreate.map((i) => Object.fromEntries(['name', 'category', ...VALUE_KEYS].map((k) => [k, i[k]])));
