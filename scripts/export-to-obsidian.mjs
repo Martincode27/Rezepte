@@ -45,9 +45,14 @@ function catLabel(c) {
   return c.charAt(0).toUpperCase() + c.slice(1);
 }
 
+// Wie in der App: Klammerzusaetze wie "Eier (3 Stück)" zaehlen beim Zuordnen nicht.
+function baseName(name) {
+  return name.toLowerCase().replace(/\s*\(.*?\)/g, '').trim();
+}
+
 function findIng(ingredients, name) {
-  const key = name.trim().toLowerCase();
-  return ingredients.find((i) => i.name.trim().toLowerCase() === key);
+  const key = baseName(name);
+  return ingredients.find((i) => baseName(i.name) === key);
 }
 
 function calcNutrition(recipe, ingredients) {

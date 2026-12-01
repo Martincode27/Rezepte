@@ -12,7 +12,7 @@
 //     // erstes Bild = Titelbild, weitere = Galerie (Diashow in der Detail-Ansicht).
 //     // Kompatibel: "imagePath"/"imageUrl" (ein einzelnes Bild) gehen weiterhin auch.
 //   "steps": [
-//     { "title": "", "instructions": "...",
+//     { "title": "", "instructions": "...", "durationMin": 10,   // geschaetzte Dauer des Schritts
 //       "ingredients": [{"name": "...", "amount": "...", "hint": ""}],
 //       "spices": [{"name": "...", "amount": ""}],
 //       "pool": [{"name": "...", "amount": "", "example": true}] }  // example:true = Teil der Beispielvariante fuer die Naehrwerte
@@ -127,7 +127,7 @@ async function main() {
     const s = data.steps[idx];
     const [stepRow] = await sb('recipe_steps', {
       method: 'POST',
-      body: { recipe_id: recipeRow.id, step_order: idx, title: s.title || null, instructions: s.instructions || null },
+      body: { recipe_id: recipeRow.id, step_order: idx, title: s.title || null, instructions: s.instructions || null, duration_min: s.durationMin ?? null },
       prefer: 'return=representation',
     });
     const items = [];
