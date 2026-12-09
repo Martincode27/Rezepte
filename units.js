@@ -10,6 +10,7 @@
   var TABLE = [
     [/^(dill|schnittlauch|petersilie)/, { el: 3, tl: 1 }],
     [/gewürzgurke/, { st: 30 }],
+    [/otello|keks/, { st: 10 }],
     [/gurke/, { st: 400 }],
     [/frühlingszwiebel/, { st: 15 }],
     [/zwiebel/, { st: 90 }],
